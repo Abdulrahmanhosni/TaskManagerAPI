@@ -120,10 +120,11 @@ dotnet run
 5. **Open Swagger UI**
 
 ```
-https://localhost:7248/swagger
+
+https://localhost:{port}/swagger
 ```
 
-![Swagger UI](./docs/Swagger.png)
+![Swagger UI](./TaskManagerAPI/docs/Swagger.png)
 
 ## API Endpoints
 
