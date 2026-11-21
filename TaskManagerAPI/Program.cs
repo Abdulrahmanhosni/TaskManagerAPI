@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -48,7 +49,8 @@ builder.Services.Configure<JwtSettings>(
 builder.Services.Configure<CorsSettings>(
     builder.Configuration.GetSection("Cors"));
 
-var jwt = builder.Configuration.GetSection("Jwt").Get<JwtSettings>()!;
+var jwt = builder.Configuration.GetSection("Jwt").Get<JwtSettings>() ?? new JwtSettings();
+Validator.ValidateObject(jwt, new ValidationContext(jwt), validateAllProperties: true);
 var cors = builder.Configuration.GetSection("Cors").Get<CorsSettings>()!;
 
 
