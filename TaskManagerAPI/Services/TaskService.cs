@@ -1,5 +1,4 @@
 ﻿using AutoMapper;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TaskManagerAPI.Data;
 using TaskManagerAPI.DTOs;
@@ -31,7 +30,9 @@ namespace TaskManagerAPI.Services
             int totalCount = await query.CountAsync();
             double total = (double)totalCount / pageSize;
             int totalPages = (int)Math.Ceiling(total);
-            query = query.Skip((pageNumber - 1) * pageSize).Take(pageSize);
+            query = query.OrderBy(t => t.Id)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize);
             var data = await query.ToListAsync();
             var result = _mapper.Map<IEnumerable<TaskResponseDto>>(data);
 

@@ -85,7 +85,7 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins(cors.AllowedOrigins)
               .WithHeaders("Content-Type", "Authorization")
-              .WithMethods("GET", "POST", "PUT");
+              .WithMethods("GET", "POST", "PUT", "DELETE");
 
     });
 
