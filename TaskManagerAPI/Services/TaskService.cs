@@ -19,21 +19,22 @@ namespace TaskManagerAPI.Services
 
         public async Task<PagedResult<TaskResponseDto>> GetAllTasksAsync(string? title, string? priority, int pageNumber, int pageSize, int userId)
         {
-            var query = _context.Tasks.Where(t => t.UserId == userId).AsQueryable();
+            var query = _context.Tasks
+                .AsNoTracking()
+                .Where(t => t.UserId == userId);
 
             if (title != null)
                 query = query.Where(x => x.Title == title);
             if (priority != null)
                 query = query.Where(p => p.Priority == priority);
 
-
             int totalCount = await query.CountAsync();
-            double total = (double)totalCount / pageSize;
-            int totalPages = (int)Math.Ceiling(total);
-            query = query.OrderBy(t => t.Id)
+            int totalPages = (totalCount + pageSize - 1) / pageSize;
+            var data = await query
+                .OrderBy(t => t.Id)
                 .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize);
-            var data = await query.ToListAsync();
+                .Take(pageSize)
+                .ToListAsync();
             var result = _mapper.Map<IEnumerable<TaskResponseDto>>(data);
 
             return new PagedResult<TaskResponseDto>
@@ -47,7 +48,9 @@ namespace TaskManagerAPI.Services
         }
         public async Task<TaskResponseDto> GetTaskByIdAsync(int id, int userId)
         {
-            var task = await _context.Tasks.FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
+            var task = await _context.Tasks
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
             if (task == null) throw new NotFoundException("Task not found");
             return _mapper.Map<TaskResponseDto>(task);
         }
@@ -88,4 +91,3 @@ namespace TaskManagerAPI.Services
         }
     }
 }
-

@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using TaskManagerAPI.DTOs;
+using TaskManagerAPI.Exceptions;
 using TaskManagerAPI.Extensions;
 using TaskManagerAPI.Models;
 using TaskManagerAPI.Services;
@@ -27,23 +28,24 @@ namespace TaskManagerAPI.Controllers
         /// </summary>
         /// <param name="title">Filter by title</param>
         /// <param name="priority">Filter by priority</param>
-        /// <param name="pageNumber">Page number, default is 1</param>
-        /// <param name="pageSize">Number of items per page, default is 10</param>
+        /// <param name="pageNumber">Page number (1-100000)</param>
+        /// <param name="pageSize">Number of items per page (1-50), default is 10</param>
         /// <returns>List of tasks with pagination metadata</returns>
         [HttpGet]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<ActionResult<PagedResult<TaskResponseDto>>> GetAllTasks
-            ([MaxLength(100)] string? title,
+        public async Task<ActionResult<PagedResult<TaskResponseDto>>> GetAllTasks(
+             [MaxLength(100)] string? title,
              [MaxLength(20)] string? priority,
-             [Range(1, int.MaxValue)] int pageNumber = 1,
+             [Range(1, 100000)] int pageNumber = 1,
              [Range(1, 50)] int pageSize = 10)
         {
             var userId = User.GetUserId();
             var tasks = await _taskService.GetAllTasksAsync(title, priority, pageNumber, pageSize, userId);
-            
+
             return Ok(tasks);
         }
+
         /// <summary>
         /// Returns a specific task by its ID for the authenticated user.
         /// </summary>
@@ -63,8 +65,9 @@ namespace TaskManagerAPI.Controllers
             var task = await _taskService.GetTaskByIdAsync(id, userId);
             return Ok(task);
         }
+
         /// <summary>
-        ///  Creates a new task for the authenticated user.
+        /// Creates a new task for the authenticated user.
         /// </summary>
         /// <param name="taskData">The task data to create</param>
         /// <returns>The created task details</returns>
@@ -77,6 +80,7 @@ namespace TaskManagerAPI.Controllers
             var newTask = await _taskService.CreateTaskAsync(taskData, userId);
             return CreatedAtAction(nameof(GetTaskById), new { id = newTask.Id }, newTask);
         }
+
         /// <summary>
         /// Updates a task for the authenticated user.
         /// </summary>
@@ -91,9 +95,10 @@ namespace TaskManagerAPI.Controllers
         {
             var userId = User.GetUserId();
             var updatedTask = await _taskService.UpdateTaskAsync(id, taskData, userId);
-            
+
             return Ok(updatedTask);
         }
+
         /// <summary>
         /// Deletes a specific task by its ID for the authenticated user.
         /// </summary>
@@ -103,7 +108,7 @@ namespace TaskManagerAPI.Controllers
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> DeleteTask(int id)
-        { 
+        {
             var userId = User.GetUserId();
             await _taskService.DeleteTaskAsync(id, userId);
             return NoContent();
