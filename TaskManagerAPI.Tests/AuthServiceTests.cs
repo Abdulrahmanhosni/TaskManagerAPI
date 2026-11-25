@@ -4,8 +4,6 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using TaskManagerAPI.Data;
 using TaskManagerAPI.DTOs.Auth;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using TaskManagerAPI.Exceptions;
 using TaskManagerAPI.Services;
 using TaskManagerAPI.Settings;
@@ -77,6 +75,7 @@ public class AuthServiceTests
 
         Assert.Equal("Invalid email or password", ex.Message);
     }
+
     [Fact]
     public async Task Login_Token_ContainsUserId()
     {
