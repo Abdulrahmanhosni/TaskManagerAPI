@@ -73,7 +73,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         {
             OnAuthenticationFailed = context =>
             {
-                Console.WriteLine($"JWT validation failed: {context.Exception}");
+                var logger = context.HttpContext.RequestServices
+                .GetRequiredService<ILogger<Program>>();
+
+                logger.LogWarning("JWT validation failed: {Message}", context.Exception.Message);
                 return Task.CompletedTask;
             }
         };
