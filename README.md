@@ -1,209 +1,161 @@
-# TaskManager API
+TaskManager API
 
-A RESTful Web API for managing tasks, built with ASP.NET Core 9 and Entity Framework Core. Features JWT authentication, per-user task isolation, filtering, pagination, and full Swagger documentation.
+A RESTful Web API for managing personal tasks, built with ASP.NET Core on .NET 10 and Entity Framework Core. Each user registers, logs in with JWT, and manages only their own tasks (create, list with filtering and pagination, update, delete).
 
-## Tech Stack
+The project focuses on clean layering, secure authentication, and testable business logic.
 
-- **Runtime:** .NET 9
-- **Framework:** ASP.NET Core Web API
-- **ORM:** Entity Framework Core (Code-First)
-- **Database:** SQL Server
-- **Authentication:** JWT Bearer Tokens
-- **Documentation:** Swagger / OpenAPI
-- **Testing:** xUnit + Moq
-
-## Features
-
-- User registration and login with BCrypt password hashing
-- JWT-based authentication for all task endpoints
-- Full CRUD for tasks (Create, Read, Update, Delete)
-- Tasks are isolated per user — users can only access their own tasks
-- Filter tasks by title and priority
-- Pagination with `PagedResult<T>`
-- Global error handling middleware (`NotFoundException`, `ConflictException`, `UnauthorizedException`)
-- DTOs with data annotations for input validation
-- AutoMapper for mapping between models and DTOs
-- CORS configured for frontend integration
-- Postman collection included
-
-## Project Structure
-
-```
+Tech Stack
+Area	Technology
+Framework	ASP.NET Core Web API (.NET 10)
+Database	SQL Server via Entity Framework Core 10 (Code First + Migrations)
+Authentication	JWT Bearer (HS256)
+Password hashing	BCrypt.Net-Next
+Object mapping	AutoMapper
+API docs	Swagger / OpenAPI with XML comments
+Tests	xUnit + EF Core InMemory
+Features
+Register and login with BCrypt-hashed passwords and JWT tokens
+Full task CRUD, protected by [Authorize]
+Per-user isolation: every task query is scoped to the UserId from the token
+Filtering by title and priority, with pagination (PagedResult<T>)
+Input validation with Data Annotations (DTOs)
+Centralized error handling and logging in ExceptionMiddleware
+Restricted CORS configured from settings
+Postman collection included
+Architecture
+Request → ExceptionMiddleware → Authentication/Authorization → Controller → Service → AppDbContext → SQL Server
+Controllers are thin: receive the request, call a service, return the result.
+Services (AuthService, TaskService) hold the business logic and throw custom exceptions (NotFoundException, UnauthorizedException, ConflictException).
+ExceptionMiddleware turns those exceptions into 404 / 401 / 409 responses and logs them (warnings for expected errors, errors with stack trace for unexpected 500s).
+DTOs + AutoMapper keep database entities separate from what the API exposes.
+Project Structure
 TaskManagerAPI/
-├── Controllers/
-│   ├── AuthController.cs        # Register & Login
-│   └── TasksController.cs       # Task CRUD endpoints
-├── Data/
-│   └── AppDbContext.cs
-├── DTOs/
-│   ├── Auth/
-│   ├── CreateTaskDto.cs
-│   ├── UpdateTaskDto.cs
-│   ├── TaskBaseDto.cs
-│   └── TaskResponseDto.cs
-├── Exceptions/                  # Custom exceptions
-├── Mappings/
-│   └── MappingProfile.cs
-├── Middleware/
-│   └── ExceptionMiddleware.cs
-├── Migrations/
-├── Models/
-│   ├── TaskItem.cs
-│   ├── User.cs
-│   └── PagedResult.cs
-├── Services/
-│   ├── ITaskService.cs
-│   ├── TaskService.cs
-│   ├── IAuthService.cs
-│   └── AuthService.cs
-├── Settings/
-│   ├── JwtSettings.cs
-│   └── CorsSettings.cs
-├── Program.cs
-└── appsettings.json
-
-TaskManagerAPI.Tests/
-└── TaskServiceTests.cs          # Unit tests (xUnit + Moq)
-
-Postman/                         # Postman collection + environment
-```
-
-## Getting Started
-
-### Prerequisites
-
-- [.NET 9 SDK](https://dotnet.microsoft.com/download)
-- SQL Server (local or remote instance)
-- [EF Core CLI](https://learn.microsoft.com/en-us/ef/core/cli/dotnet): `dotnet tool install --global dotnet-ef`
-
-### Setup
-
-1. **Clone the repository**
-
-```bash
+├── TaskManagerAPI/
+│   ├── Controllers/        # AuthController, TasksController
+│   ├── Services/           # Business logic (interfaces + implementations)
+│   ├── Data/               # AppDbContext
+│   ├── Models/             # User, TaskItem, PagedResult<T>
+│   ├── DTOs/               # Request/response objects with validation rules
+│   ├── Middleware/         # ExceptionMiddleware
+│   ├── Exceptions/         # NotFound, Unauthorized, Conflict
+│   ├── Extensions/         # ClaimsPrincipal.GetUserId()
+│   ├── Settings/           # JwtSettings, CorsSettings (validated at startup)
+│   ├── Mappings/           # AutoMapper profile
+│   ├── Migrations/         # EF Core migrations
+│   └── Program.cs
+├── TaskManagerAPI.Tests/   # Unit tests
+└── Postman/                # Collection + environment
+Security Highlights
+Fail-fast configuration: the app refuses to start if the JWT key is shorter than 32 characters or the issuer/audience are missing.
+Email normalization + unique index: emails are trimmed and lowercased; a unique database index protects against concurrent duplicate registrations (returned as 409 Conflict).
+No user enumeration: login returns the same Invalid email or password message for an unknown email and a wrong password, and verifies against a dummy hash to keep response time similar.
+Ownership checks: accessing another user's task returns 404, so its existence is not revealed.
+Bounded inputs: password 8–72 characters (BCrypt limit), field length limits, priority restricted to Low, Medium, High, and page size capped at 50.
+Secrets stay out of the repo: appsettings.json contains placeholders only; real values go in appsettings.Development.json (git-ignored) or environment variables.
+Getting Started
+Prerequisites
+.NET 10 SDK
+SQL Server (local or remote)
+EF Core tools: dotnet tool install --global dotnet-ef (or use Update-Database in Visual Studio's Package Manager Console)
+Setup
+Clone the repository
+bash
 git clone https://github.com/Abdulrahmanhosni/TaskManagerAPI.git
-cd TaskManagerAPI
-```
-
-2. **Configure your settings**
-
-Copy `appsettings.json` and create `appsettings.Development.json` with your real values:
-
-```json
+cd TaskManagerAPI/TaskManagerAPI
+Create appsettings.Development.json next to appsettings.json with your real values:
+json
 {
   "ConnectionStrings": {
     "DefaultConnection": "Server=YOUR_SERVER;Database=TaskManagerDB;Trusted_Connection=True;TrustServerCertificate=True"
   },
   "Jwt": {
-    "Key": "YOUR_SECRET_KEY_MIN_32_CHARACTERS",
+    "Key": "A_RANDOM_SECRET_AT_LEAST_32_CHARACTERS_LONG",
+    "Issuer": "TaskManagerAPI",
+    "Audience": "TaskManagerAPI",
     "ExpiryMinutes": 1440
   },
   "Cors": {
-    "AllowedOrigins": [ "http://localhost:YOUR_PORT" ]
+    "AllowedOrigins": [ "http://localhost:5500" ]
   }
 }
-```
 
-3. **Apply database migrations**
+The placeholder key in appsettings.json is intentionally too short, so the app will not start until you provide a real key.
 
-```bash
-cd TaskManagerAPI
+Apply the migrations
+bash
 dotnet ef database update
-```
-
-4. **Run the API**
-
-```bash
+Run the API
+bash
 dotnet run
-```
+Open Swagger at https://localhost:{port}/swagger
 
-5. **Open Swagger UI**
+Swagger UI
 
-```
+API Endpoints
+Auth
+Method	Endpoint	Description	Auth	Responses
+POST	/api/auth/register	Register a new user	No	201, 400, 409 (email taken)
+POST	/api/auth/login	Login, returns { "token": "..." }	No	200, 400, 401
+Tasks
+Method	Endpoint	Description	Auth	Responses
+GET	/api/tasks	List tasks (filter + pagination)	Yes	200, 400, 401
+GET	/api/tasks/{id}	Get a task	Yes	200, 401, 404
+POST	/api/tasks	Create a task	Yes	201, 400, 401
+PUT	/api/tasks/{id}	Update a task	Yes	200, 400, 401, 404
+DELETE	/api/tasks/{id}	Delete a task	Yes	204, 401, 404
+Query parameters for GET /api/tasks
+Parameter	Type	Description
+title	string	Search by title (max 100 chars)
+priority	string	Low, Medium or High
+pageNumber	int	Page number, starting at 1 (default 1)
+pageSize	int	Items per page, 1–50 (default 10)
 
-https://localhost:{port}/swagger
-```
+The response is a PagedResult with data, totalCount, pageNumber, pageSize and totalPages.
 
-![Swagger UI](./TaskManagerAPI/docs/Swagger.png)
+Authentication Flow
 
-## API Endpoints
+1. Register
 
-### Auth
-
-| Method | Endpoint | Description | Auth Required |
-|--------|----------|-------------|---------------|
-| POST | `/api/auth/register` | Register a new user | No |
-| POST | `/api/auth/login` | Login and get JWT token | No |
-
-### Tasks
-
-| Method | Endpoint | Description | Auth Required |
-|--------|----------|-------------|---------------|
-| GET | `/api/tasks` | Get all tasks (filter + pagination) | Yes |
-| GET | `/api/tasks/{id}` | Get task by ID | Yes |
-| POST | `/api/tasks` | Create a new task | Yes |
-| PUT | `/api/tasks/{id}` | Update a task | Yes |
-| DELETE | `/api/tasks/{id}` | Delete a task | Yes |
-
-### Query Parameters (GET /api/tasks)
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `title` | string | Filter by title |
-| `priority` | string | Filter by priority (Low / Medium / High) |
-| `pageNumber` | int | Page number (default: 1) |
-| `pageSize` | int | Items per page (default: 10) |
-
-## Authentication
-
-All task endpoints require a JWT Bearer token.
-
-**Step 1 — Register**
-```json
+json
 POST /api/auth/register
 {
-  "username": "abdulrahman",
+  "name": "abdulrahman",
   "email": "abdulrahman@example.com",
   "password": "YourPassword123!"
 }
-```
 
-**Step 2 — Login**
-```json
+2. Login
+
+json
 POST /api/auth/login
 {
   "email": "abdulrahman@example.com",
   "password": "YourPassword123!"
 }
-```
 
-**Step 3 — Authorize**
+3. Authorize
 
-In Swagger, click the **Authorize** button 🔒 and enter:
-```
-Bearer YOUR_TOKEN_HERE
-```
+In Swagger, click Authorize and paste only the token value (Swagger adds the Bearer prefix). With Postman, the included collection saves the token automatically after login.
 
-Or use Postman — the collection auto-saves the token after login.
-
-## Running the Tests
-
-```bash
-cd TaskManagerAPI.Tests
+Running the Tests
+bash
 dotnet test
-```
 
-The test project uses **xUnit** and **Moq** with an **InMemory database** — no SQL Server connection required to run tests.
+13 unit tests, all using a fresh EF Core InMemory database per test and the real AutoMapper configuration (no SQL Server required). They cover:
 
-Tests cover:
-- ✅ Positive case: existing task returns correctly
-- ✅ Negative case: non-existing ID throws `NotFoundException`
-- ✅ Security case: task belonging to another user throws `NotFoundException`
+Task retrieval, including missing tasks and tasks owned by another user
+Pagination returning the correct page
+Create setting UserId from the caller, not the request
+Update and delete being rejected for other users' tasks
+Registration normalizing and hashing, and rejecting duplicate emails (case-insensitive)
+Login failing with the same message for wrong password and unknown email
+The JWT containing the correct user id
 
-## Postman
+The InMemory provider does not enforce unique indexes, so the database-level uniqueness guarantee is intended to be covered later by integration tests against a real database.
 
-A full Postman collection is included in the `/Postman` folder with:
-- Auth and Tasks folders
-- Environment variables (`baseUrl`, `token`)
-- Auto-save token script on login
-- Status code tests on all requests
+Roadmap
+Deploy to a free hosting platform
+Integration tests on a real SQL Server database
+Rate limiting on login
+Standardized ProblemDetails error responses
+Docker and CI
