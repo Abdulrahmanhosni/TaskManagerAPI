@@ -10,6 +10,8 @@ namespace TaskManagerAPI.Settings
         public string Issuer { get; set; }= string.Empty;
         [Required]
         public string Audience { get; set; } = string.Empty;
+        [Required]
+        [Range(5, 1440)]
         public int ExpiryMinutes { get; set; }
     }
 }

@@ -24,7 +24,7 @@ namespace TaskManagerAPI.Services
                 .Where(t => t.UserId == userId);
 
             if (title != null)
-                query = query.Where(x => x.Title == title);
+                query = query.Where(x => x.Title.Contains(title));
             if (priority != null)
                 query = query.Where(p => p.Priority == priority);
 

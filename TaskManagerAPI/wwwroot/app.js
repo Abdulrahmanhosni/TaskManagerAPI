@@ -28,7 +28,7 @@ async function api(path, options = {}) {
     throw new Error("Cannot reach API. Ensure it is running at " + API_BASE);
   }
 
-  if (res.status === 401) {
+    if (res.status === 401 && !path.startsWith("/auth")) {
     logout("Session expired");
     throw new Error("Session expired");
   }
