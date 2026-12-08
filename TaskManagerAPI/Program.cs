@@ -51,7 +51,7 @@ builder.Services.Configure<CorsSettings>(
 
 var jwt = builder.Configuration.GetSection("Jwt").Get<JwtSettings>() ?? new JwtSettings();
 Validator.ValidateObject(jwt, new ValidationContext(jwt), validateAllProperties: true);
-var cors = builder.Configuration.GetSection("Cors").Get<CorsSettings>()!;
+var cors = builder.Configuration.GetSection("Cors").Get<CorsSettings>() ?? new CorsSettings();
 
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -103,6 +103,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseHttpsRedirection();
 app.UseCors("FrontendPolicy");
 app.UseAuthentication();

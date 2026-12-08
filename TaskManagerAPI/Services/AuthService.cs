@@ -76,8 +76,6 @@ namespace TaskManagerAPI.Services
                 claims: claims,
                 expires: DateTime.UtcNow.AddMinutes(_jwt.ExpiryMinutes),
                 signingCredentials: credentials
-
-
                 );
             return new JwtSecurityTokenHandler().WriteToken(token);
         }

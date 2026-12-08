@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task Manager Pro</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ===== Auth Screen ===== -->
+<div id="auth-screen" class="screen">
+  <div class="auth-card">
+    <div class="brand-header">
+      <div class="logo-icon">📋</div>
+      <h1>Task Manager</h1>
+      <p class="subtitle" id="auth-subtitle">Please sign in to continue</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tab-login">Login</button>
+      <button class="tab" id="tab-register">Register</button>
+    </div>
+
+    <form id="login-form" class="auth-form">
+      <label>Email
+        <input type="email" id="login-email" placeholder="you@example.com" required>
+      </label>
+      <label>Password
+        <input type="password" id="login-password" placeholder="••••••••" required>
+      </label>
+      <button type="submit" id="login-submit" class="btn btn-primary btn-block">Login</button>
+    </form>
+
+    <form id="register-form" class="auth-form hidden">
+      <label>Name
+        <input type="text" id="reg-name" placeholder="Your name" maxlength="30" required>
+      </label>
+      <label>Email
+        <input type="email" id="reg-email" placeholder="you@example.com" maxlength="256" required>
+      </label>
+      <label>Password
+        <input type="password" id="reg-password" placeholder="8-72 characters" minlength="8" maxlength="72" required>
+      </label>
+      <button type="submit" id="register-submit" class="btn btn-primary btn-block">Create Account</button>
+    </form>
+
+    <div id="auth-error" class="error-box hidden"></div>
+  </div>
+</div>
+
+<!-- ===== App Screen ===== -->
+<div id="app-screen" class="screen hidden">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">📋</span>
+      <h2>Task Manager</h2>
+    </div>
+    <div class="user-area">
+      <button id="logout-btn" class="btn btn-logout">🚪 Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Stats Banner -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon icon-blue">📊</div>
+        <div class="stat-info">
+          <span class="stat-value" id="stat-total">0</span>
+          <span class="stat-label">Total Tasks</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon icon-green">✅</div>
+        <div class="stat-info">
+          <span class="stat-value" id="stat-completed">0</span>
+          <span class="stat-label">Completed</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon icon-yellow">⏳</div>
+        <div class="stat-info">
+          <span class="stat-value" id="stat-pending">0</span>
+          <span class="stat-label">Pending</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon icon-red">🔥</div>
+        <div class="stat-info">
+          <span class="stat-value" id="stat-high">0</span>
+          <span class="stat-label">High Priority</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toolbar & Filter -->
+    <section class="toolbar-card">
+      <div class="toolbar-wrapper">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="filter-title" placeholder="Search tasks by title...">
+        </div>
+        <div class="filter-box">
+          <select id="filter-priority">
+            <option value="">🎯 All Priorities</option>
+            <option value="High">🔥 High Priority</option>
+            <option value="Medium">⚡ Medium Priority</option>
+            <option value="Low">🌱 Low Priority</option>
+          </select>
+        </div>
+        <button id="open-add" class="btn btn-add">➕ Add New Task</button>
+      </div>
+    </section>
+
+    <!-- Task Create/Edit Modal / Card -->
+    <section id="task-form-card" class="form-card hidden">
+      <div class="form-header">
+        <h3 id="task-form-title">➕ Create New Task</h3>
+        <button type="button" id="task-form-close" class="btn-icon-close">✖</button>
+      </div>
+      <form id="task-form">
+        <div class="input-group">
+          <label>Task Title *</label>
+          <input type="text" id="task-title" placeholder="e.g., Update database schema" maxlength="100" required>
+        </div>
+        <div class="input-group">
+          <label>Description</label>
+          <textarea id="task-description" placeholder="Add optional details or notes..." maxlength="500" rows="3"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="input-group">
+            <label>Priority Level *</label>
+            <select id="task-priority" required>
+              <option value="Low">🌱 Low Priority</option>
+              <option value="Medium" selected>⚡ Medium Priority</option>
+              <option value="High">🔥 High Priority</option>
+            </select>
+          </div>
+          <div id="completed-label" class="input-group checkbox-group hidden">
+            <label class="checkbox-container">
+              <input type="checkbox" id="task-completed">
+              <span class="checkmark"></span>
+              Mark Task as Completed
+            </label>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-save" id="task-form-submit">💾 Save Task</button>
+          <button type="button" class="btn btn-cancel" id="task-form-cancel">🚫 Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="list-error" class="error-box hidden"></div>
+
+    <!-- Tasks List -->
+    <section id="tasks-list" class="tasks-container"></section>
+
+    <!-- Pagination -->
+    <section class="pagination-bar" id="pagination"></section>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

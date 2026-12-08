@@ -1,0 +1,10 @@
+**
+bin/
+obj/
+.git/
+.gitignore
+*.user
+*.lock
+.vs/
+.vscode/
+appsettings.Development.json
